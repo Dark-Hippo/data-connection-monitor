@@ -27,6 +27,8 @@ builder.Services.AddSignalR();
 builder.Services.AddHostedService<LastSuccessfulConnectionService>();
 builder.Services.AddHostedService<CurrentConnectionStatusService>();
 builder.Services.Configure<Config>(builder.Configuration.GetSection("Config"));
+builder.Services.AddSingleton<ISpeedTestRunner, FakeSpeedTestRunner>();
+builder.Services.AddSingleton<SpeedTestFileStore>();
 builder.Services.AddControllers();
 
 var app = builder.Build();
