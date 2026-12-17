@@ -34,13 +34,13 @@
 		}
 	},
 
-	"forwardPorts": [80, 5000],
+	"forwardPorts": [80, 5050],
 	"portsAttributes": {
 		"80": {
 			"label": "Connection Monitor UI",
 			"onAutoForward": "notify"
 		},
-		"5000": {
+		"5050": {
 			"label": "Connection Monitor API",
 			"onAutoForward": "silent"
 		}
