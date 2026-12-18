@@ -16,7 +16,6 @@
 - [x] Implement file monitoring for last successful connection.
 - [x] Read connection status from file, implement web socket to push status to UI.
 - [x] Read last successful connection from file, implement web socket to push status to UI.
-- [ ] Look at authentication for API.
 - [x] Add readme for API.
 - [x] Add namespaces for custom classes.
 - [x] Add logging to file and associated classes.
@@ -28,5 +27,18 @@
 - [ ] Change page title
 - [ ] Add last successful connection endpoint to UI.
 - [ ] Add connection status indicator traffic light
-- [ ] Add authentication to communicate with API
 - [ ] Update readme doc
+
+### Instead of Authentication
+
+- [ ] Remove published API ports from production Compose configuration.
+- [ ] Create development Compose override for API debugging.
+- [ ] Configure Nginx as the single entry point.
+- [ ] Remove unnecessary CORS configuration.
+- [ ] Restrict WebSocket origins.
+- [ ] Document network exposure assumptions.- [ ] Remove published API ports from production Compose configuration.
+- [ ] Create development Compose override for API debugging.
+- [ ] Configure Nginx as the single entry point.
+- [ ] Remove unnecessary CORS configuration.
+- [ ] Restrict WebSocket origins.
+- [ ] Document network exposure assumptions.
