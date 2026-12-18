@@ -7,7 +7,10 @@
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	"features": {
-			"ghcr.io/devcontainers/features/docker-in-docker:4": {}
+			"ghcr.io/devcontainers/features/docker-in-docker:4": {},
+			"ghcr.io/devcontainers/features/node:1": {
+				"version": "24"
+			}
 	},
 
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
@@ -31,13 +34,13 @@
 		}
 	},
 
-	"forwardPorts": [80, 5000],
+	"forwardPorts": [80, 5050],
 	"portsAttributes": {
 		"80": {
 			"label": "Connection Monitor UI",
 			"onAutoForward": "notify"
 		},
-		"5000": {
+		"5050": {
 			"label": "Connection Monitor API",
 			"onAutoForward": "silent"
 		}
