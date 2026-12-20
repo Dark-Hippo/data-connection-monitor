@@ -26,7 +26,7 @@ function App() {
     totalDowntime,
   } = useDisconnectionsData();
 
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(ConnectionStatus.Unavailable);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(ConnectionStatus.ApiUnavailable);
   const [lastConnection, setLastConnection] = useState<string | null>();
   const [lastConnectionUnavailable, setLastConnectionUnavailable] = useState(false);
 
@@ -88,9 +88,8 @@ function App() {
       if (controller.signal.aborted || connection.state !== signalR.HubConnectionState.Connected) return;
       const nextStatus = parseConnectionStatus(status);
 
-      // A watcher may read an empty file while the monitor is rewriting it.
-      // Only accept valid monitor states from live events.
-      if (nextStatus !== ConnectionStatus.Unavailable) {
+      // Accept explicit monitor unavailability, but reject malformed messages.
+      if (nextStatus !== undefined) {
         statusRevision++;
         setConnectionStatus(nextStatus);
       }
@@ -99,7 +98,7 @@ function App() {
     const markStatusUnavailable = () => {
       if (controller.signal.aborted) return;
       statusRevision++;
-      setConnectionStatus(ConnectionStatus.Unavailable);
+      setConnectionStatus(ConnectionStatus.ApiUnavailable);
     };
 
     const loadCurrentStatus = async () => {
@@ -112,7 +111,7 @@ function App() {
         // A live event or loss of the hub connection supersedes this snapshot.
         if (!controller.signal.aborted && revision === statusRevision &&
             connection.state === signalR.HubConnectionState.Connected) {
-          setConnectionStatus(parseConnectionStatus(status));
+          setConnectionStatus(parseConnectionStatus(status) ?? ConnectionStatus.MonitorUnavailable);
         }
       } catch (error) {
         if (!controller.signal.aborted && revision === statusRevision) {

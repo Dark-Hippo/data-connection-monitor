@@ -27,6 +27,7 @@
 - [x] Change page title
 - [x] Add last successful connection endpoint to UI.
 - [x] Add connection status indicator traffic light
+- [x] Detect a stalled monitor via the current status file heartbeat; distinguish monitor and API unavailability.
 - [ ] Update readme doc
 
 ## Deployment and network access

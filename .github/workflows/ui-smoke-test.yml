@@ -5,10 +5,12 @@ on:
     branches:
       - master
     paths:
+      - 'DataConnectionMonitor/**'
       - 'DataConnectionMonitorUI/**'
       - 'DataConnectionMonitorAPI/**'
       - 'docker-compose.yml'
       - '.github/workflows/ui-smoke-test.yml'
+      - '.github/scripts/ui-smoke-signalr.mjs'
 
 permissions:
   contents: read
@@ -17,6 +19,8 @@ jobs:
   smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      Config__MonitorHeartbeatTimeoutSeconds: '4'
 
     steps:
       - uses: actions/checkout@v7
@@ -31,6 +35,7 @@ jobs:
           printf 'Disconnected\n' > output/currentStatus.txt
           printf '2026-01-01 00:00:00\n' > output/lastSuccessfulConnection.txt
           docker compose config --quiet
+          docker compose build monitor
           docker compose up --build --no-deps -d api ui
 
       - name: Check Nginx, React routes and API proxy
@@ -54,87 +59,8 @@ jobs:
           curl -fsS -X POST 'http://127.0.0.1/disconnections-hub/negotiate?negotiateVersion=1' \
             | jq -e '.availableTransports | any(.transport == "WebSockets")'
 
-      - name: Check SignalR WebSocket and live status and timestamp events
-        run: |
-          node --input-type=module <<'JS'
-          import { writeFileSync } from 'node:fs';
-          import assert from 'node:assert/strict';
-
-          const socket = new WebSocket('ws://127.0.0.1/disconnections-hub');
-          const delimiter = String.fromCharCode(30);
-          let handshake = false;
-          let receivedSnapshot = false;
-          let receivedUnknown = false;
-          const receivedStatuses = new Set();
-          let receivedTimestamp = false;
-          let updateTimer;
-          const states = ['Retrying', 'Disconnected', 'Connected'];
-          let nextState = 0;
-          const timeout = setTimeout(() => {
-            console.error('Timed out waiting for SignalR status snapshot and events');
-            process.exit(1);
-          }, 15000);
-
-          socket.addEventListener('open', () => {
-            socket.send(JSON.stringify({ protocol: 'json', version: 1 }) + delimiter);
-          });
-
-          socket.addEventListener('message', ({ data }) => {
-            for (const record of data.split(delimiter).filter(Boolean)) {
-              const message = JSON.parse(record);
-              if (!handshake) {
-                assert.equal(message.error, undefined);
-                handshake = true;
-                // Read the initial status even though the monitor is not running.
-                socket.send(JSON.stringify({
-                  type: 1, invocationId: 'initial-status', target: 'GetCurrentConnectionStatus', arguments: []
-                }) + delimiter);
-              } else if (message.type === 3 && message.invocationId === 'initial-status') {
-                assert.equal(message.error, undefined);
-                assert.equal(message.result, 'Disconnected');
-                receivedSnapshot = true;
-                writeFileSync('output/currentStatus.txt', '\n');
-                socket.send(JSON.stringify({
-                  type: 1, invocationId: 'unknown-status', target: 'GetCurrentConnectionStatus', arguments: []
-                }) + delimiter);
-              } else if (message.type === 3 && message.invocationId === 'unknown-status') {
-                assert.equal(message.error, undefined);
-                assert.equal(message.result, null);
-                receivedUnknown = true;
-                // Repeat each write until the matching live event has been received.
-                updateTimer = setInterval(() => {
-                  if (nextState < states.length) {
-                    writeFileSync('output/currentStatus.txt', states[nextState] + '\n');
-                  }
-                  writeFileSync('output/lastSuccessfulConnection.txt', '2026-01-01 00:01:00\n');
-                }, 500);
-              } else if (message.type === 1 && message.target === 'CurrentConnectionStatus' &&
-                         message.arguments[0].trim() === states[nextState]) {
-                receivedStatuses.add(states[nextState]);
-                nextState++;
-              } else if (message.type === 1 && message.target === 'LastSuccessfulConnection' &&
-                         message.arguments[0].trim() === '2026-01-01 00:01:00') {
-                receivedTimestamp = true;
-              }
-
-              if (receivedSnapshot && receivedUnknown && receivedStatuses.size === states.length && receivedTimestamp) {
-                clearInterval(updateTimer);
-                clearTimeout(timeout);
-                socket.close();
-                console.log('Received initial and unknown status, all three monitor states and timestamp through Nginx');
-              }
-            }
-          });
-
-          socket.addEventListener('error', () => {
-            console.error('WebSocket failed');
-            process.exit(1);
-          });
-          socket.addEventListener('close', () => {
-            assert.ok(receivedSnapshot && receivedUnknown && receivedStatuses.size === states.length && receivedTimestamp,
-              'WebSocket closed before receiving the snapshot and all events');
-          });
-          JS
+      - name: Check SignalR snapshots, live updates and monitor heartbeat
+        run: node .github/scripts/ui-smoke-signalr.mjs
 
       - name: Container logs
         if: failure()

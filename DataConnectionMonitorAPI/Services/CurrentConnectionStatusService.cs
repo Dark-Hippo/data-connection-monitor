@@ -1,64 +1,37 @@
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.Extensions.Options;
 
 namespace DataConnectionMonitorAPI
 {
-  public class CurrentConnectionStatusService : BackgroundService
+  public class CurrentConnectionStatusService(
+    IHubContext<DisconnectionsHub> hubContext,
+    ILogger<CurrentConnectionStatusService> logger,
+    MonitorStatusReader statusReader) : BackgroundService
   {
-    private readonly IHubContext<DisconnectionsHub> _hubContext;
-    private readonly ILogger<CurrentConnectionStatusService> _logger;
-    private readonly FileSystemWatcher _watcher;
-    private readonly Config _configuration;
-
-    private readonly string _currentStatusFile;
-
-    public CurrentConnectionStatusService(IHubContext<DisconnectionsHub> hubContext, ILogger<CurrentConnectionStatusService> logger, IOptions<Config> configuration)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-      _hubContext = hubContext;
-      _configuration = configuration.Value;
-      _logger = logger;
-      _currentStatusFile = _configuration.CurrentStatusFile ?? "";
+      // A file watcher cannot tell us that writes have stopped. Poll the local
+      // file so an expired heartbeat becomes a status change in its own right.
+      using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+      string? previousStatus = null;
 
-      if (string.IsNullOrEmpty(_currentStatusFile))
-      {
-        _logger.LogError("CurrentStatusFile is not set");
-        throw new InvalidOperationException("CurrentStatusFile is not set");
-      }
-
-      var path = _currentStatusFile[.._currentStatusFile.LastIndexOf('/')];
-      var fileName = _currentStatusFile[(_currentStatusFile.LastIndexOf('/') + 1)..];
-
-      _logger.LogInformation("Watching file {fileName} at {path}", fileName, path);
-
-      _watcher = new FileSystemWatcher
-      {
-        Path = path,
-        Filter = fileName,
-        NotifyFilter = NotifyFilters.LastWrite
-      };
-
-      _watcher.Changed += OnChanged;
-    }
-
-    protected override Task<Task> ExecuteAsync(CancellationToken stoppingToken)
-    {
-      _watcher.EnableRaisingEvents = true;
-      return Task.FromResult(Task.CompletedTask);
-    }
-
-    private void OnChanged(object sender, FileSystemEventArgs e)
-    {
-      _logger.LogInformation("File changed: {name} at {time}", e.Name, DateTime.Now.ToLongTimeString());
       try
       {
-        var lastConnection = File.ReadAllText(_currentStatusFile);
-        _hubContext.Clients.All.SendAsync("CurrentConnectionStatus", lastConnection);
+        do
+        {
+          var status = statusReader.ReadStatus();
+          if (status != previousStatus)
+          {
+            logger.LogInformation("Monitor status changed from {PreviousStatus} to {Status}",
+              previousStatus ?? "Unknown", status);
+            await hubContext.Clients.All.SendAsync("CurrentConnectionStatus", status, stoppingToken);
+            previousStatus = status;
+          }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
       }
-      catch (Exception)
+      catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
       {
-        // Log the error, but don't do anything else. Chances are the file is being written to 
-        // and we'll get another event soon.
-        _logger.LogError("Error reading file {file}", _currentStatusFile);
+        // Normal service shutdown.
       }
     }
   }
