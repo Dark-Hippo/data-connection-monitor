@@ -26,7 +26,7 @@
 - [x] Replace Vite Preview with Nginx in the UI image. Build with Node and `npm ci`, then serve only `dist` from the final image.
 - [x] Change page title
 - [x] Add last successful connection endpoint to UI.
-- [ ] Add connection status indicator traffic light
+- [x] Add connection status indicator traffic light
 - [ ] Update readme doc
 
 ## Deployment and network access

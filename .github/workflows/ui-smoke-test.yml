@@ -63,11 +63,15 @@ jobs:
           const socket = new WebSocket('ws://127.0.0.1/disconnections-hub');
           const delimiter = String.fromCharCode(30);
           let handshake = false;
-          let receivedStatus = false;
+          let receivedSnapshot = false;
+          let receivedUnknown = false;
+          const receivedStatuses = new Set();
           let receivedTimestamp = false;
           let updateTimer;
+          const states = ['Retrying', 'Disconnected', 'Connected'];
+          let nextState = 0;
           const timeout = setTimeout(() => {
-            console.error('Timed out waiting for SignalR status and timestamp events');
+            console.error('Timed out waiting for SignalR status snapshot and events');
             process.exit(1);
           }, 15000);
 
@@ -81,24 +85,43 @@ jobs:
               if (!handshake) {
                 assert.equal(message.error, undefined);
                 handshake = true;
-                // Repeat the write until the API file watcher broadcasts it.
+                // Read the initial status even though the monitor is not running.
+                socket.send(JSON.stringify({
+                  type: 1, invocationId: 'initial-status', target: 'GetCurrentConnectionStatus', arguments: []
+                }) + delimiter);
+              } else if (message.type === 3 && message.invocationId === 'initial-status') {
+                assert.equal(message.error, undefined);
+                assert.equal(message.result, 'Disconnected');
+                receivedSnapshot = true;
+                writeFileSync('output/currentStatus.txt', '\n');
+                socket.send(JSON.stringify({
+                  type: 1, invocationId: 'unknown-status', target: 'GetCurrentConnectionStatus', arguments: []
+                }) + delimiter);
+              } else if (message.type === 3 && message.invocationId === 'unknown-status') {
+                assert.equal(message.error, undefined);
+                assert.equal(message.result, null);
+                receivedUnknown = true;
+                // Repeat each write until the matching live event has been received.
                 updateTimer = setInterval(() => {
-                  writeFileSync('output/currentStatus.txt', 'Connected\n');
+                  if (nextState < states.length) {
+                    writeFileSync('output/currentStatus.txt', states[nextState] + '\n');
+                  }
                   writeFileSync('output/lastSuccessfulConnection.txt', '2026-01-01 00:01:00\n');
                 }, 500);
               } else if (message.type === 1 && message.target === 'CurrentConnectionStatus' &&
-                         message.arguments[0].trim() === 'Connected') {
-                receivedStatus = true;
+                         message.arguments[0].trim() === states[nextState]) {
+                receivedStatuses.add(states[nextState]);
+                nextState++;
               } else if (message.type === 1 && message.target === 'LastSuccessfulConnection' &&
                          message.arguments[0].trim() === '2026-01-01 00:01:00') {
                 receivedTimestamp = true;
               }
 
-              if (receivedStatus && receivedTimestamp) {
+              if (receivedSnapshot && receivedUnknown && receivedStatuses.size === states.length && receivedTimestamp) {
                 clearInterval(updateTimer);
                 clearTimeout(timeout);
                 socket.close();
-                console.log('Received live status and timestamp through Nginx');
+                console.log('Received initial and unknown status, all three monitor states and timestamp through Nginx');
               }
             }
           });
@@ -108,7 +131,8 @@ jobs:
             process.exit(1);
           });
           socket.addEventListener('close', () => {
-            assert.ok(receivedStatus && receivedTimestamp, 'WebSocket closed before receiving both events');
+            assert.ok(receivedSnapshot && receivedUnknown && receivedStatuses.size === states.length && receivedTimestamp,
+              'WebSocket closed before receiving the snapshot and all events');
           });
           JS
 
