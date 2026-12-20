@@ -24,7 +24,7 @@
 ## DataConnectionMonitorUI
 
 - [x] Replace Vite Preview with Nginx in the UI image. Build with Node and `npm ci`, then serve only `dist` from the final image.
-- [ ] Change page title
+- [x] Change page title
 - [ ] Add last successful connection endpoint to UI.
 - [ ] Add connection status indicator traffic light
 - [ ] Update readme doc
