@@ -23,6 +23,10 @@ Requires a volume to be mapped to the container directory `/app/data` to provide
 
 - `/disconnections-hub`: This hub is responsible for providing data on the last successful connection and current connection status.
 
+#### Methods
+
+- `GetCurrentConnectionStatus`: Returns the saved `Connected`, `Retrying` or `Disconnected` state, or `null` if there is no valid recorded status. Call on connection and reconnection before relying on live updates.
+
 #### Events
 
 - `LastSuccessfulConnection`: This event is raised when the last successful connection changes.
