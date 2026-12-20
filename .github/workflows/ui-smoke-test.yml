@@ -29,7 +29,7 @@ jobs:
           mkdir -p output
           printf '2026-01-01T00:00:00,30\n' > output/connectionFailures.csv
           printf 'Disconnected\n' > output/currentStatus.txt
-          printf '2026-01-01T00:00:00\n' > output/lastSuccessfulConnection.txt
+          printf '2026-01-01 00:00:00\n' > output/lastSuccessfulConnection.txt
           docker compose config --quiet
           docker compose up --build --no-deps -d api ui
 
@@ -40,6 +40,12 @@ jobs:
             http://127.0.0.1/api/disconnections -o /tmp/disconnections.json
           jq -e 'length == 1 and .[0].duration == 30' /tmp/disconnections.json
           curl -fsS 'http://127.0.0.1/api/disconnections?fromDate=2026-01-02' | jq -e 'length == 0'
+          curl -fsS http://127.0.0.1/api/lastsuccessfulconnection | jq -e '.time == "2026-01-01 00:00:00"'
+          printf '\n' > output/lastSuccessfulConnection.txt
+          curl -fsS http://127.0.0.1/api/lastsuccessfulconnection | jq -e 'has("time") and .time == null'
+          rm output/lastSuccessfulConnection.txt
+          curl -fsS http://127.0.0.1/api/lastsuccessfulconnection | jq -e 'has("time") and .time == null'
+          printf '2026-01-01 00:00:00\n' > output/lastSuccessfulConnection.txt
           curl -fsS http://127.0.0.1/ -o /tmp/index.html
           curl -fsS http://127.0.0.1/stats -o /tmp/stats.html
           cmp /tmp/index.html /tmp/stats.html
@@ -48,7 +54,7 @@ jobs:
           curl -fsS -X POST 'http://127.0.0.1/disconnections-hub/negotiate?negotiateVersion=1' \
             | jq -e '.availableTransports | any(.transport == "WebSockets")'
 
-      - name: Check SignalR WebSocket and live status event
+      - name: Check SignalR WebSocket and live status and timestamp events
         run: |
           node --input-type=module <<'JS'
           import { writeFileSync } from 'node:fs';
@@ -58,9 +64,10 @@ jobs:
           const delimiter = String.fromCharCode(30);
           let handshake = false;
           let receivedStatus = false;
+          let receivedTimestamp = false;
           let updateTimer;
           const timeout = setTimeout(() => {
-            console.error('Timed out waiting for a SignalR status event');
+            console.error('Timed out waiting for SignalR status and timestamp events');
             process.exit(1);
           }, 15000);
 
@@ -77,14 +84,21 @@ jobs:
                 // Repeat the write until the API file watcher broadcasts it.
                 updateTimer = setInterval(() => {
                   writeFileSync('output/currentStatus.txt', 'Connected\n');
+                  writeFileSync('output/lastSuccessfulConnection.txt', '2026-01-01 00:01:00\n');
                 }, 500);
               } else if (message.type === 1 && message.target === 'CurrentConnectionStatus' &&
                          message.arguments[0].trim() === 'Connected') {
                 receivedStatus = true;
+              } else if (message.type === 1 && message.target === 'LastSuccessfulConnection' &&
+                         message.arguments[0].trim() === '2026-01-01 00:01:00') {
+                receivedTimestamp = true;
+              }
+
+              if (receivedStatus && receivedTimestamp) {
                 clearInterval(updateTimer);
                 clearTimeout(timeout);
                 socket.close();
-                console.log('Received live status through Nginx');
+                console.log('Received live status and timestamp through Nginx');
               }
             }
           });
@@ -94,7 +108,7 @@ jobs:
             process.exit(1);
           });
           socket.addEventListener('close', () => {
-            assert.ok(receivedStatus, 'WebSocket closed before receiving status');
+            assert.ok(receivedStatus && receivedTimestamp, 'WebSocket closed before receiving both events');
           });
           JS
 

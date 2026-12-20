@@ -14,7 +14,8 @@ Requires a volume to be mapped to the container directory `/app/data` to provide
 
 ## API Endpoints
 
-- `GET /disconnections`: Returns a list of disconnections in the format `timestamp,downtime` (downtime is in seconds).
+- `GET /api/disconnections`: Returns a JSON list of disconnections with start timestamps and durations (in seconds).
+- `GET /api/lastsuccessfulconnection`: Returns `{ "time": "2026-01-01 12:34:56" }`, using the monitor's recorded local date and time, or `{ "time": null }` if no timestamp has been recorded. The response is not cached.
 
 ## SignalR Hubs
 

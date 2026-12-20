@@ -1,20 +1,14 @@
-import { useEffect, useState } from 'react';
 import { Clock } from 'react-bootstrap-icons';
 
 import './CurrentConnectionStatus.css';
 
 type LastSuccessfulConnectionProps = {
-  time?: string;
+  time?: string | null;
+  unavailable?: boolean;
 }
 
-export const LastSuccessfulConnection = (props: LastSuccessfulConnectionProps) => {
-  const { time } = props;
-  const [displayTime, setDisplayTime] = useState<string>("");
-
-  useEffect(() => {
-    const newTime = time?.substring(time.length - 9, time.length) ?? "";
-    setDisplayTime(newTime);
-  }, [time]);
+export const LastSuccessfulConnection = ({ time, unavailable }: LastSuccessfulConnectionProps) => {
+  const displayTime = time ?? (unavailable ? "Unavailable" : time === null ? "Not recorded" : "Loading...");
 
   return (
     <div className='connection-status'>
