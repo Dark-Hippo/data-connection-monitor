@@ -23,7 +23,7 @@
 
 ## DataConnectionMonitorUI
 
-- [ ] Replace Vite Preview with Nginx in the UI image. Build with Node and `npm ci`, then serve only `dist` from the final image.
+- [x] Replace Vite Preview with Nginx in the UI image. Build with Node and `npm ci`, then serve only `dist` from the final image.
 - [ ] Change page title
 - [ ] Add last successful connection endpoint to UI.
 - [ ] Add connection status indicator traffic light
@@ -32,8 +32,9 @@
 ## Deployment and network access
 
 - [ ] Check the Debian server's running images, published ports and last successful ping. Back up the output directory before changing the deployment.
-- [ ] Make Nginx the only published service. Serve the React app with a fallback to `index.html` for client routes.
-- [ ] Proxy `/api/` and `/disconnections-hub` to `api:5000`. Preserve the paths and support SignalR negotiation and WebSocket upgrades.
+- [x] Serve the React app with a fallback to `index.html` for client routes.
+- [ ] Make Nginx the only published service.
+- [x] Proxy `/api/` and `/disconnections-hub` to `api:5000`. Preserve the paths and support SignalR negotiation and WebSocket upgrades.
 - [ ] Remove the published API port from production Compose. Keep direct debugging access in a development override (`127.0.0.1:5050:5000`).
 - [ ] Remove the wildcard CORS policy and its references once the UI and API share an origin. Restrict WebSocket origins separately.
 - [ ] Verify a dashboard refresh, outage history and live status updates through Nginx. Check that the API has no direct production port.
