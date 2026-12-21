@@ -13,14 +13,14 @@ services:
     volumes:
       - ./output:/app/data
     restart: unless-stopped
-    ports:
-      - 5050:5000
+    # Internal service only. Nginx proxies traffic to api:5000.
     environment:
-      - DisconnectionsFile=data/connectionFailures.csv
-      - LastSuccessfulConnectionFile=data/lastSuccessfulConnection.txt
-      - CurrentStatusFile=data/currentStatus.txt
+      - Config__DisconnectionsFile
+      - Config__LastSuccessfulConnectionFile
+      - Config__CurrentStatusFile
       - Config__MonitorHeartbeatTimeoutSeconds
-      - Port=5000
+      # Keep this in sync with the Nginx upstream and dev override.
+      - Config__Port=5000
       - ASPNETCORE_ENVIRONMENT=Production
     depends_on:
       - monitor
