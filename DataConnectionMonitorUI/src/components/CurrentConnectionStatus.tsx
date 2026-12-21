@@ -8,10 +8,11 @@ export enum ConnectionStatus {
   Connected = "Connected",
   Disconnected = "Disconnected",
   Retrying = "Retrying",
-  Unavailable = "Unavailable",
+  MonitorUnavailable = "MonitorUnavailable",
+  ApiUnavailable = "ApiUnavailable",
 }
 
-export const parseConnectionStatus = (value: unknown): ConnectionStatus => {
+export const parseConnectionStatus = (value: unknown): ConnectionStatus | undefined => {
   switch (typeof value === "string" ? value.trim() : value) {
     case ConnectionStatus.Connected:
       return ConnectionStatus.Connected;
@@ -19,8 +20,10 @@ export const parseConnectionStatus = (value: unknown): ConnectionStatus => {
       return ConnectionStatus.Retrying;
     case ConnectionStatus.Disconnected:
       return ConnectionStatus.Disconnected;
+    case ConnectionStatus.MonitorUnavailable:
+      return ConnectionStatus.MonitorUnavailable;
     default:
-      return ConnectionStatus.Unavailable;
+      return undefined;
   }
 };
 
@@ -28,7 +31,16 @@ const lightClass: Record<ConnectionStatus, string> = {
   [ConnectionStatus.Connected]: 'connection-status-light-connected',
   [ConnectionStatus.Retrying]: 'connection-status-light-retrying',
   [ConnectionStatus.Disconnected]: 'connection-status-light-disconnected',
-  [ConnectionStatus.Unavailable]: 'connection-status-light-unavailable',
+  [ConnectionStatus.MonitorUnavailable]: 'connection-status-light-unavailable',
+  [ConnectionStatus.ApiUnavailable]: 'connection-status-light-unavailable',
+};
+
+const statusLabel: Record<ConnectionStatus, string> = {
+  [ConnectionStatus.Connected]: 'Connected',
+  [ConnectionStatus.Retrying]: 'Retrying',
+  [ConnectionStatus.Disconnected]: 'Disconnected',
+  [ConnectionStatus.MonitorUnavailable]: 'Monitor unavailable',
+  [ConnectionStatus.ApiUnavailable]: 'API unavailable',
 };
 
 export const CurrentConnectionStatus = ({ connectionStatus }: CurrentConnectionStatusProps) => {
@@ -39,7 +51,7 @@ export const CurrentConnectionStatus = ({ connectionStatus }: CurrentConnectionS
       </div>
       <div className='connection-status-text' role="status">
         <strong>Connection Status</strong><br />
-        {connectionStatus}
+        {statusLabel[connectionStatus]}
       </div>
     </div>
   )

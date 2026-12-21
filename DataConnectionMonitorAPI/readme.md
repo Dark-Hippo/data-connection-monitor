@@ -25,10 +25,22 @@ Requires a volume to be mapped to the container directory `/app/data` to provide
 
 #### Methods
 
-- `GetCurrentConnectionStatus`: Returns the saved `Connected`, `Retrying` or `Disconnected` state, or `null` if there is no valid recorded status. Call on connection and reconnection before relying on live updates.
+- `GetCurrentConnectionStatus`: Returns `Connected`, `Retrying` or `Disconnected` when there is a fresh, valid monitor heartbeat, otherwise `MonitorUnavailable`. Call on connection and reconnection before relying on live updates.
 
 #### Events
 
 - `LastSuccessfulConnection`: This event is raised when the last successful connection changes.
 
-- `CurrentConnectionStatus`: This event is raised when the current connection status changes.
+- `CurrentConnectionStatus`: This event is raised when the effective connection status changes, including heartbeat expiry and recovery.
+
+## Monitor heartbeat
+
+The monitor atomically rewrites `currentStatus.txt` after every completed ping iteration, including failed pings. The API uses the file's UTC modification time as the heartbeat and checks it every second. A missing, unreadable, malformed or expired file produces `MonitorUnavailable` rather than an internet-outage status. Repeated writes with the same effective status do not produce new SignalR broadcasts.
+
+The default timeout is 20 seconds (`Config:MonitorHeartbeatTimeoutSeconds` in appsettings). It must allow for the ping timeout plus the interval between pings and a reasonable margin. Override it via `Config__MonitorHeartbeatTimeoutSeconds`, including when invoking Docker Compose, for example:
+
+```bash
+Config__MonitorHeartbeatTimeoutSeconds=30 docker compose up -d api
+```
+
+Deploy the monitor and API from the same version: older monitor builds do not update the status file throughout an outage. No migration of the output files is necessary. The last successful ping and historical outage data are independent of heartbeat expiry.

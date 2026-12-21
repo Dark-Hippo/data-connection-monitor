@@ -25,6 +25,7 @@ builder.Services.AddCors(options => // Add CORS services
 });
 builder.Services.AddSignalR();
 builder.Services.AddHostedService<LastSuccessfulConnectionService>();
+builder.Services.AddSingleton<MonitorStatusReader>();
 builder.Services.AddHostedService<CurrentConnectionStatusService>();
 builder.Services.Configure<Config>(builder.Configuration.GetSection("Config"));
 builder.Services.AddControllers();
