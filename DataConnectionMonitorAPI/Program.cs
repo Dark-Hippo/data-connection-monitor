@@ -1,28 +1,12 @@
 using DataConnectionMonitorAPI;
 using Microsoft.Extensions.Options;
 
-var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
-
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration.SetBasePath(Directory.GetCurrentDirectory())
-    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{environmentName}.json", optional: true)
-    .AddEnvironmentVariables();
-
-// Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+// The default builder loads appsettings, environment-specific settings and
+// environment variables (Config__*), in precedence order.
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddCors(options => // Add CORS services
-{
-    options.AddPolicy("AllowAllOrigins", builder =>
-    {
-        builder.WithOrigins("*")
-            .AllowAnyMethod()
-            .AllowAnyHeader();
-    });
-});
 builder.Services.AddSignalR();
 builder.Services.AddHostedService<LastSuccessfulConnectionService>();
 builder.Services.AddSingleton<MonitorStatusReader>();
@@ -32,31 +16,30 @@ builder.Services.AddControllers();
 
 var app = builder.Build();
 
-app.UseRouting()
-.UseCors("AllowAllOrigins")
-.UseEndpoints(endpoints =>
+var configuration = app.Services.GetRequiredService<IOptions<Config>>().Value;
+app.Urls.Add($"http://*:{configuration.Port}");
+
+// CORS is not needed: the UI and API share an origin through Nginx or Vite.
+// WebSockets do not enforce CORS, so validate browser origins independently.
+app.Use(async (context, next) =>
 {
-    endpoints.MapControllers();
+    if (context.Request.Path.StartsWithSegments("/disconnections-hub", StringComparison.OrdinalIgnoreCase)
+        && !HubOriginPolicy.IsAllowed(context.Request))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    await next(context);
 });
 
-var configuration = app.Services.GetRequiredService<IOptions<Config>>().Value;
-
-var port = configuration.Port;
-
-app.Urls.Add($"http://*:{port}");
-
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-// app.UseHttpsRedirection();
-
-// Use CORS middleware
-app.UseCors("AllowAllOrigins");
-
-app.MapHub<DisconnectionsHub>("/disconnections-hub").RequireCors("AllowAllOrigins");
+app.MapControllers();
+app.MapHub<DisconnectionsHub>("/disconnections-hub");
 
 app.Run();

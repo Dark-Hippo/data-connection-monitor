@@ -1,0 +1,5 @@
+# Opt-in local API debugging. Do not include this file in production.
+services:
+  api:
+    ports:
+      - "127.0.0.1:5050:5000"

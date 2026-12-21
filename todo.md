@@ -28,20 +28,21 @@
 - [x] Add last successful connection endpoint to UI.
 - [x] Add connection status indicator traffic light
 - [x] Detect a stalled monitor via the current status file heartbeat; distinguish monitor and API unavailability.
-- [ ] Update readme doc
+- [x] Update readme doc
 
 ## Deployment and network access
 
 - [ ] Check the Debian server's running images, published ports and last successful ping. Back up the output directory before changing the deployment.
 - [x] Serve the React app with a fallback to `index.html` for client routes.
-- [ ] Make Nginx the only published service.
+- [x] Make Nginx the only published service.
 - [x] Proxy `/api/` and `/disconnections-hub` to `api:5000`. Preserve the paths and support SignalR negotiation and WebSocket upgrades.
-- [ ] Remove the published API port from production Compose. Keep direct debugging access in a development override (`127.0.0.1:5050:5000`).
-- [ ] Remove the wildcard CORS policy and its references once the UI and API share an origin. Restrict WebSocket origins separately.
-- [ ] Verify a dashboard refresh, outage history and live status updates through Nginx. Check that the API has no direct production port.
-- [ ] Document the trusted LAN assumption and revisit authentication before allowing wider access or adding administrative controls.
-- [ ] Add a root README covering dev container startup, port forwarding, Compose commands and dependency checks. Run Compose inside the dev container during development. The host Docker daemon manages a separate set of containers.
-- [ ] Align API environment variables with the `Config` section (e.g. `Config__DisconnectionsFile`) and test an override.
+- [x] Remove the published API port from production Compose. Keep direct debugging access in a development override (`127.0.0.1:5050:5000`).
+- [x] Remove the wildcard CORS policy and its references once the UI and API share an origin. Restrict WebSocket origins separately.
+- [ ] Verify a dashboard refresh, outage history and live status updates on the Debian deployment through Nginx. Check that the API has no direct production port.
+- [x] Document the trusted LAN assumption.
+- [ ] Revisit authentication before allowing wider access or adding administrative controls.
+- [x] Add a root README covering dev container startup, port forwarding, Compose commands and dependency checks. Run Compose inside the dev container during development. The host Docker daemon manages a separate set of containers.
+- [x] Align API environment variables with the `Config` section (e.g. `Config__DisconnectionsFile`) and test an override.
 
 ## Feature: Broadband speed tests
 

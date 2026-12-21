@@ -8,7 +8,11 @@ It's a simple dotnet core web API. Clone the repo, build it and run it. I have i
 
 ## Usage
 
-Run the program, call the endpoints and SignalR methods, do something with the data.
+Use the [root README](../README.md) for Compose and dev container commands. The production API is internal to the Compose network on port 5000; Nginx forwards the browser's relative API and SignalR routes. For direct development diagnostics, opt in to the loopback-only port in `docker-compose.dev.yml`.
+
+When running the API directly from this project directory, use `ASPNETCORE_ENVIRONMENT=Development dotnet run` to select the development file paths. The standard ASP.NET configuration providers load appsettings and environment-specific configuration, then environment variables. Use the `Config__` prefix for nested settings, for example `Config__DisconnectionsFile=data/custom.csv`. Coordinate file paths with the monitor.
+
+CORS is not enabled. A browser connects through the same origin; SignalR requests with an Origin must match the original request scheme, hostname and effective port. Non-browser clients without Origin are permitted for diagnostics. This is not authentication and the deployment is intended for a trusted LAN.
 
 Requires a volume to be mapped to the container directory `/app/data` to provide the data files.
 
