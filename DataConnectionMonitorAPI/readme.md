@@ -8,13 +8,18 @@ It's a simple dotnet core web API. Clone the repo, build it and run it. I have i
 
 ## Usage
 
-Run the program, call the endpoints and SignalR methods, do something with the data.
+Use the [root README](../README.md) for Compose and dev container commands. The production API is internal to the Compose network on port 5000; Nginx forwards the browser's relative API and SignalR routes. For direct development diagnostics, opt in to the loopback-only port in `docker-compose.dev.yml`.
+
+When running the API directly from this project directory, use `ASPNETCORE_ENVIRONMENT=Development dotnet run` to select the development file paths. The standard ASP.NET configuration providers load appsettings and environment-specific configuration, then environment variables. Use the `Config__` prefix for nested settings, for example `Config__DisconnectionsFile=data/custom.csv`. Coordinate file paths with the monitor.
+
+CORS is not enabled. A browser connects through the same origin; SignalR requests with an Origin must match the original request scheme, hostname and effective port. Non-browser clients without Origin are permitted for diagnostics. This is not authentication and the deployment is intended for a trusted LAN.
 
 Requires a volume to be mapped to the container directory `/app/data` to provide the data files.
 
 ## API Endpoints
 
-- `GET /disconnections`: Returns a list of disconnections in the format `timestamp,downtime` (downtime is in seconds).
+- `GET /api/disconnections`: Returns a JSON list of disconnections with start timestamps and durations (in seconds).
+- `GET /api/lastsuccessfulconnection`: Returns `{ "time": "2026-01-01 12:34:56" }`, using the monitor's recorded local date and time, or `{ "time": null }` if no timestamp has been recorded. The response is not cached.
 
 ## SignalR Hubs
 
@@ -22,8 +27,24 @@ Requires a volume to be mapped to the container directory `/app/data` to provide
 
 - `/disconnections-hub`: This hub is responsible for providing data on the last successful connection and current connection status.
 
+#### Methods
+
+- `GetCurrentConnectionStatus`: Returns `Connected`, `Retrying` or `Disconnected` when there is a fresh, valid monitor heartbeat, otherwise `MonitorUnavailable`. Call on connection and reconnection before relying on live updates.
+
 #### Events
 
 - `LastSuccessfulConnection`: This event is raised when the last successful connection changes.
 
-- `CurrentConnectionStatus`: This event is raised when the current connection status changes.
+- `CurrentConnectionStatus`: This event is raised when the effective connection status changes, including heartbeat expiry and recovery.
+
+## Monitor heartbeat
+
+The monitor atomically rewrites `currentStatus.txt` after every completed ping iteration, including failed pings. The API uses the file's UTC modification time as the heartbeat and checks it every second. A missing, unreadable, malformed or expired file produces `MonitorUnavailable` rather than an internet-outage status. Repeated writes with the same effective status do not produce new SignalR broadcasts.
+
+The default timeout is 20 seconds (`Config:MonitorHeartbeatTimeoutSeconds` in appsettings). It must allow for the ping timeout plus the interval between pings and a reasonable margin. Override it via `Config__MonitorHeartbeatTimeoutSeconds`, including when invoking Docker Compose, for example:
+
+```bash
+Config__MonitorHeartbeatTimeoutSeconds=30 docker compose up -d api
+```
+
+Deploy the monitor and API from the same version: older monitor builds do not update the status file throughout an outage. No migration of the output files is necessary. The last successful ping and historical outage data are independent of heartbeat expiry.

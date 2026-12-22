@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace DataConnectionMonitorAPI
 {
-    public class DisconnectionsHub(ILogger<DisconnectionsHub> logger) : Hub
+    public class DisconnectionsHub(ILogger<DisconnectionsHub> logger, MonitorStatusReader statusReader) : Hub
     {
         private readonly ILogger<DisconnectionsHub> _logger = logger;
+
+        public string GetCurrentConnectionStatus() => statusReader.ReadStatus();
 
         public override async Task OnConnectedAsync()
         {

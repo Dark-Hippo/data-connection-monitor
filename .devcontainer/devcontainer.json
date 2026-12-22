@@ -3,11 +3,14 @@
 {
 	"name": "C# (.NET)",
 	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-	"image": "mcr.microsoft.com/devcontainers/dotnet:1-10.0-bookworm",
+	"image": "mcr.microsoft.com/devcontainers/dotnet:10.0-noble",
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	"features": {
-		"ghcr.io/devcontainers/features/docker-in-docker:2.8.0": {}
+			"ghcr.io/devcontainers/features/docker-in-docker:4": {},
+			"ghcr.io/devcontainers/features/node:1": {
+				"version": "24"
+			}
 	},
 
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
@@ -28,6 +31,18 @@
 				"GitHub.copilot",
 				"GitHub.copilot-chat"
 			]
+		}
+	},
+
+	"forwardPorts": [80, 5050],
+	"portsAttributes": {
+		"80": {
+			"label": "Connection Monitor UI",
+			"onAutoForward": "notify"
+		},
+		"5050": {
+			"label": "Connection Monitor API",
+			"onAutoForward": "silent"
 		}
 	}
 

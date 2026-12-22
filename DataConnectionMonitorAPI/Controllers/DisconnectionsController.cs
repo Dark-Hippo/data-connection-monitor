@@ -1,13 +1,11 @@
 using System.Globalization;
 using CsvHelper;
 using CsvHelper.Configuration;
-using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
 namespace DataConnectionMonitorAPI
 {
-  [EnableCors("AllowAllOrigins")]
   [ApiController]
   [Route("api/[controller]")]
   public class DisconnectionsController : ControllerBase

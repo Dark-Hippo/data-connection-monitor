@@ -11,7 +11,7 @@ export const DisconnectionsList = (props: DisconnectionsListProps): ReactElement
   const { setTitle } = useTitle();
 
   useEffect(() => {
-    setTitle("Connections Monitor");
+    setTitle("Internet Connection Monitor");
   });
 
   // sort disconnections by date order

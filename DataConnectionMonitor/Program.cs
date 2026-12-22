@@ -96,21 +96,18 @@ while (true)
       {
         logger.LogInformation("Successfully pinged {IPAddress}", randomIPAddress.Address);
         fileWriteService.WriteSuccessToFile(lastSuccessfulConnectionsFile);
-        fileWriteService.WriteCurrentStatusToFile(currentStatusFile, connectionState);
       }
       else
       {
         logger.LogWarning("Failed to ping {IPAddress}", randomIPAddress.Address);
         failureTime = DateTime.Now;
         connectionState = ConnectionState.Retrying;
-        fileWriteService.WriteCurrentStatusToFile(currentStatusFile, connectionState);
       }
       break;
     case ConnectionState.Retrying:
       if (reply.Status == IPStatus.Success)
       {
         connectionState = ConnectionState.Connected;
-        fileWriteService.WriteCurrentStatusToFile(currentStatusFile, connectionState);
         retryCount = 0;
       }
       else
@@ -120,7 +117,6 @@ while (true)
         if (retryCount >= maxRetries)
         {
           connectionState = ConnectionState.Disconnected;
-          fileWriteService.WriteCurrentStatusToFile(currentStatusFile, connectionState);
           retryCount = 0;
         }
       }
@@ -133,7 +129,6 @@ while (true)
         logger.LogInformation("Connection was down for a total of {downtime} seconds", downtime.TotalSeconds);
         fileWriteService.WriteFailureToFile(disconnectionsFile, failureTime, downtime.TotalSeconds);
         connectionState = ConnectionState.Connected;
-        fileWriteService.WriteCurrentStatusToFile(currentStatusFile, connectionState);
       }
       else
       {
@@ -141,6 +136,10 @@ while (true)
       }
       break;
   }
+
+  // The status file's modification time is the monitor heartbeat. Only renew
+  // it after a completed monitoring iteration, including failed ping attempts.
+  fileWriteService.WriteCurrentStatusToFile(currentStatusFile, connectionState);
 
   logger.LogInformation("Current connection state: {connectionState}", connectionState);
 

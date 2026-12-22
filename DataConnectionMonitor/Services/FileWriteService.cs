@@ -62,16 +62,30 @@ public class FileWriteService
       throw new InvalidOperationException("CurrentStatusFile is not set");
     }
 
-    var statusFile = currentStatusFile;
-    
-    try {
-      using var writer = new StreamWriter(statusFile, false);
-      writer.WriteLine($"{connectionState}");
+    // Write beside the destination and replace it in one operation. A reader
+    // must never see a truncated or partially written heartbeat.
+    var temporaryFile = $"{currentStatusFile}.{Guid.NewGuid():N}.tmp";
+
+    try
+    {
+      File.WriteAllText(temporaryFile, $"{connectionState}{Environment.NewLine}");
+      File.Move(temporaryFile, currentStatusFile, overwrite: true);
     }
     catch (Exception ex)
     {
       _logger.LogError(ex, "Error writing to current status file");
       throw;
+    }
+    finally
+    {
+      try
+      {
+        File.Delete(temporaryFile);
+      }
+      catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      {
+        _logger.LogWarning(ex, "Unable to clean up temporary status file");
+      }
     }
   }
 }

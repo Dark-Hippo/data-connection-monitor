@@ -32,3 +32,27 @@
 .connection-status .connection-status-text {
   font-size: 0.8rem;
 }
+
+.connection-status .connection-status-light {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 1px solid var(--bs-body-color);
+}
+
+.connection-status-light-connected {
+  background-color: var(--bs-success);
+}
+
+.connection-status-light-retrying {
+  background-color: var(--bs-warning);
+}
+
+.connection-status-light-disconnected {
+  background-color: var(--bs-danger);
+}
+
+.connection-status-light-unavailable {
+  background-color: var(--bs-secondary);
+}

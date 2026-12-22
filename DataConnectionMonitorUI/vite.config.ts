@@ -17,14 +17,15 @@ export default defineConfig(({ command, mode }) => {
     apiPort,
   });
 
+  // Preserve the browser's host and origin for the API's same-origin check.
   const proxy = {
     "/api": {
       target: `http://${apiHost}:${apiPort}`,
-      changeOrigin: true,
+      changeOrigin: false,
     },
     "/disconnections-hub": {
-      target: `ws://${apiHost}:${apiPort}`,
-      changeOrigin: true,
+      target: `http://${apiHost}:${apiPort}`,
+      changeOrigin: false,
       ws: true,
     },
   };
@@ -35,12 +36,14 @@ export default defineConfig(({ command, mode }) => {
       port: port,
       strictPort: true,
       host: true,
+      cors: false,
       proxy: proxy,
     },
     server: {
       port: port,
       strictPort: true,
       host: true,
+      cors: false,
       proxy: proxy,
     },
   };
