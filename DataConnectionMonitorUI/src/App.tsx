@@ -1,6 +1,6 @@
 import { useDisconnectionsData } from "./hooks/useDisconnectionsData";
 import { DisconnectionDetails } from "./components/DisconnectionDetails";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { Alert, Button, Container, Spinner } from "react-bootstrap";
 import * as signalR from "@microsoft/signalr";
 import { useTheme } from "./contexts/ThemeContext";
@@ -13,8 +13,10 @@ import { DisconnectionsList } from "./components/DisconnectionsList";
 import { DisconnectionStats } from "./components/DisconnectionStats";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
+import { SpeedTests } from "./components/SpeedTests";
 
 function App() {
+  const { pathname } = useLocation();
   const {
     loading,
     error,
@@ -175,6 +177,7 @@ function App() {
       <main>
         <CurrentConnectionStatus connectionStatus={connectionStatus} />
         <LastSuccessfulConnection time={lastConnection} unavailable={lastConnectionUnavailable} />
+        {pathname === "/" && <SpeedTests />}
         <div className="title">Disconnections</div>
         {loading ? (
           <div className="d-flex justify-content-center py-4">

@@ -21,6 +21,25 @@ Requires a volume to be mapped to the container directory `/app/data` to provide
 - `GET /api/disconnections`: Returns a JSON list of disconnections with start timestamps and durations (in seconds).
 - `GET /api/lastsuccessfulconnection`: Returns `{ "time": "2026-01-01 12:34:56" }`, using the monitor's recorded local date and time, or `{ "time": null }` if no timestamp has been recorded. The response is not cached.
 
+## Manual speed tests
+
+See [root README](../README.md#manual-broadband-speed-tests) for explicit opt-in settings and the allowed dashboard origin. The API uses the published LibreSpeed CLI binary with a fixed configured server ID. There is no automatic scheduler.
+
+- `GET /api/speedtests/status`: enabled/ready/running state, configured server ID, last completion and cooldown timestamp.
+- `POST /api/speedtests/run`: queue one test, returning 202 with a status URL. Requires a matching Origin and `X-Speed-Test-Request: 1` header. Disabled or unapproved requests return 403, a simultaneous request returns 409, cooldown returns 429, and unavailable history returns 503.
+- `GET /api/speedtests/latest`: latest completed attempt, including failures, or 404 if empty.
+- `GET /api/speedtests?limit=20`: chronological history (optional limit 1–1000 returns the most recent attempts).
+
+For example, from the trusted LAN with its configured origin:
+
+```bash
+curl -X POST -H 'Origin: http://localhost' -H 'X-Speed-Test-Request: 1' \
+  http://localhost/api/speedtests/run
+curl http://localhost/api/speedtests/status
+```
+
+Run requests never supply a server URL or arbitrary command flags. The service is single-instance, runs one child process at a time, kills it on timeout/shutdown, and restores the cooldown from persisted completion time when restarted. The CSV uses decimal Mbps, byte counts, UTC timestamps, and nullable fields for unavailable metrics (LibreSpeed does not provide packet loss). No client IP address, raw CLI output or share link is stored. Failed attempts have `Success=false` and no fabricated zero readings. A failure to write history disables new runs until the API is restarted after correcting the problem.
+
 ## SignalR Hubs
 
 ### DisconnectionsHub

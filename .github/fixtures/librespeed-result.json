@@ -1,0 +1,27 @@
+[
+  {
+    "timestamp": "2026-12-22T09:53:18.93067358Z",
+    "server": {
+      "name": "London, England (Clouvider)",
+      "url": "https://lon.speedtest.clouvider.net/backend"
+    },
+    "client": {
+      "ip": "",
+      "hostname": "",
+      "city": "",
+      "region": "",
+      "country": "",
+      "loc": "",
+      "org": "",
+      "postal": "",
+      "timezone": ""
+    },
+    "bytes_sent": 178028544,
+    "bytes_received": 181318924,
+    "ping": 15.45,
+    "jitter": 0.52,
+    "upload": 91.24,
+    "download": 92.98,
+    "share": ""
+  }
+]

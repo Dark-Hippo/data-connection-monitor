@@ -13,6 +13,8 @@ on:
       - '.github/workflows/ui-smoke-test.yml'
       - '.github/scripts/ui-smoke-signalr.mjs'
       - '.github/scripts/check-hub-origin.mjs'
+      - '.github/scripts/speed-tests-smoke.mjs'
+      - '.github/fixtures/**'
 
 permissions:
   contents: read
@@ -77,6 +79,16 @@ jobs:
 
       - name: Check SignalR snapshots, live updates and monitor heartbeat
         run: node .github/scripts/ui-smoke-signalr.mjs
+
+      - name: Verify speed-test default and test runner without broadband traffic
+        run: |
+          node .github/scripts/speed-tests-smoke.mjs disabled
+          docker compose exec -T api librespeed-cli --version
+          chmod +x .github/fixtures/librespeed-cli
+          docker compose -f docker-compose.yml -f .github/fixtures/speed-tests.compose.yml up --no-deps -d --force-recreate api
+          node .github/scripts/speed-tests-smoke.mjs
+          docker compose -f docker-compose.yml -f .github/fixtures/speed-tests.compose.yml restart api
+          node .github/scripts/speed-tests-smoke.mjs restart
 
       - name: Verify optional loopback API port and Vite proxy
         run: |
