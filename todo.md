@@ -52,19 +52,21 @@ Compare speeds from the wired Debian server at different times of day using cons
 
 [feature/api-speed-tests](https://github.com/Dark-Hippo/data-connection-monitor/tree/feature/api-speed-tests) contains the result model, runner interface, fake runner, CSV store and three API routes. The readings are hardcoded. Keep sample data separate from real measurements.
 
-- [ ] Bring the prototype up to date with `master` and retain the current deployment settings.
-- [ ] Test `POST /api/speedtests/run`, `GET /api/speedtests/latest` and `GET /api/speedtests` with fake data. Cover empty history and persistence across restarts.
-- [ ] Configure `Config__SpeedTestsFile` on the persistent data mount and set a development path.
+- [x] Build the manual feature on current `master`, retaining the deployment settings and adapting the old prototype.
+- [ ] Run the fixture-based CI checks for the manual API routes, empty history and persistence across restarts.
+- [x] Configure `Config__SpeedTestsFile` on the persistent data mount and set a development path. Use a separate file from the fake prototype.
 
 ### First release: Manual tests
 
-- [ ] Trial LibreSpeed CLI on the Debian server. Check available servers, bandwidth use and JSON output before choosing the runner.
-- [ ] Implement `ISpeedTestRunner` with a real provider. Keep the fake runner for development and automated tests only.
-- [ ] Record UTC start and finish times, speeds in Mbps, latency, jitter, packet loss, ISP, test engine and server identity. Store unavailable metrics as null.
-- [ ] Restrict who can start a test and protect the POST route against cross-site requests. Add a cooldown and allow only one active test across all triggers.
-- [ ] Enforce a timeout, stop the child process on cancellation and record failures separately from valid readings.
-- [ ] Add a manual test button, running state, latest result and error feedback to the dashboard.
-- [ ] Test parsing, failed runs, concurrent requests and CSV round trips. Verify a real test through Nginx and confirm the monitor keeps logging.
+- [x] Trial LibreSpeed CLI on the Debian server (London Clouvider, ID 49). Trial returned 92.98 Mbps down, 91.24 Mbps up and about 359 MB transferred.
+- [x] Implement `ISpeedTestRunner` using the pinned LibreSpeed CLI; use a fixture executable only in CI.
+- [x] Record UTC start/finish, Mbps, latency, jitter, packet loss (unavailable), ISP (when provided), engine, server ID/name/URL and bytes transferred.
+- [x] Opt-in, exact origin allowlist, custom request header, single active run and cooldown. This is a trusted LAN restriction, not authentication.
+- [ ] Revisit user-level authorization before wider access.
+- [x] Enforce a timeout, stop the child process on timeout/shutdown and mark failed attempts separately from valid readings.
+- [x] Add a manual test button, running state, latest result, recent attempts and error feedback to the dashboard.
+- [ ] Verify the fixture CI results for parsing, failed runs, concurrent requests and CSV round trips.
+- [ ] Verify a real speed test through Nginx on the Debian deployment and confirm the monitor keeps logging.
 
 ### Scheduled tests and reporting
 

@@ -11,7 +11,18 @@ builder.Services.AddSignalR();
 builder.Services.AddHostedService<LastSuccessfulConnectionService>();
 builder.Services.AddSingleton<MonitorStatusReader>();
 builder.Services.AddHostedService<CurrentConnectionStatusService>();
-builder.Services.Configure<Config>(builder.Configuration.GetSection("Config"));
+builder.Services.AddOptions<Config>()
+    .Bind(builder.Configuration.GetSection("Config"))
+    .Validate(config => !string.IsNullOrWhiteSpace(config.SpeedTestsFile)
+        && config.SpeedTestServerId > 0
+        && config.SpeedTestTimeoutSeconds is >= 2 and <= 300
+        && config.SpeedTestCooldownSeconds is >= 1 and <= 86400,
+        "Invalid speed test configuration.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<ISpeedTestRunner, LibreSpeedTestRunner>();
+builder.Services.AddSingleton<SpeedTestFileStore>();
+builder.Services.AddSingleton<SpeedTestService>();
+builder.Services.AddHostedService<SpeedTestService>(sp => sp.GetRequiredService<SpeedTestService>());
 builder.Services.AddControllers();
 
 var app = builder.Build();

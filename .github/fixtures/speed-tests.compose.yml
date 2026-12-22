@@ -1,0 +1,12 @@
+# CI-only override. Do not deploy this or mount the fake executable on your server.
+services:
+  api:
+    environment:
+      Config__SpeedTestsEnabled: "true"
+      Config__SpeedTestsAllowedOrigin: "http://127.0.0.1"
+      Config__SpeedTestsFile: "data/speedTests-ci.csv"
+      Config__SpeedTestTimeoutSeconds: "5"
+      Config__SpeedTestCooldownSeconds: "2"
+    volumes:
+      - ./.github/fixtures/librespeed-cli:/usr/local/bin/librespeed-cli:ro
+      - ./.github/fixtures/librespeed-result.json:/app/test-fixtures/librespeed-result.json:ro

@@ -1,0 +1,28 @@
+#!/bin/sh
+# CI ONLY: replace the executable with a deterministic fixture, never a network test.
+set -eu
+case "$(cat /app/data/speedtest-fixture-mode)" in
+  success)
+    sleep 2
+    cat /app/test-fixtures/librespeed-result.json
+    ;;
+  nonzero)
+    echo "simulated CLI error" >&2
+    exit 7
+    ;;
+  malformed)
+    echo 'not valid json'
+    ;;
+  empty)
+    echo '[]'
+    ;;
+  zero)
+    echo '[{"download":0,"upload":0,"bytes_received":0,"bytes_sent":0,"server":{"name":"Test","url":"https://example.invalid"}}]'
+    ;;
+  timeout)
+    exec sleep 60
+    ;;
+  *)
+    exit 1
+    ;;
+esac

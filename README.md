@@ -80,8 +80,33 @@ Monitor settings are in its `appsettings.json` and use its existing unprefixed e
 | `Config__LastSuccessfulConnectionFile` | `data/lastSuccessfulConnection.txt` |
 | `Config__CurrentStatusFile` | `data/currentStatus.txt` |
 | `Config__MonitorHeartbeatTimeoutSeconds` | `20` |
+| `Config__SpeedTestsFile` | `data/speedTests-real.csv` |
+| `Config__SpeedTestsEnabled` | `false` |
+| `Config__SpeedTestsAllowedOrigin` | unset; required to enable manual tests |
+| `Config__SpeedTestServerId` | `49` (London, Clouvider at time of implementation) |
+| `Config__SpeedTestTimeoutSeconds` | `90` |
+| `Config__SpeedTestCooldownSeconds` | `300` |
 
 The Compose API port is fixed at 5000 to match Nginx and the debugging override. If you override paths, keep the monitor's filenames and the shared mount in sync.
+
+## Manual broadband speed tests
+
+The API image includes a pinned, checksum-verified [LibreSpeed CLI release](https://github.com/librespeed/speedtest-cli/releases/tag/v1.0.15). The dashboard can trigger a test from the machine running the API, not the browser.
+
+Tests are **disabled by default**. To enable them for local Compose, set the exact origin used to access the UI (scheme, host and port):
+
+```bash
+Config__SpeedTestsEnabled=true \
+Config__SpeedTestsAllowedOrigin=http://localhost \
+Config__SpeedTestServerId=49 \
+docker compose up -d --build
+```
+
+For a separate GHCR deployment Compose file, add the same settings under the API's environment and use the actual LAN dashboard origin (for example `http://192.168.1.10:8080`). Do not expose the API or dashboard to the internet. The allowed origin plus custom request header prevents common cross-site request and DNS-rebinding attacks, but is not authentication. Everyone who can access the configured dashboard on the trusted LAN can run a test; disable the feature or add real authentication before widening access.
+
+A run uses 15 seconds for each transfer direction; actual duration and data use vary. At about 93 Mbps download and 91 Mbps upload, the trial transferred around 359 MB. Manual runs have a five-minute cooldown, including failed attempts, and run independently of the browser connection. No scheduled runs are enabled.
+
+Real results (including failed attempts with empty metrics) are stored in the persistent data mount in `speedTests-real.csv` with headers and UTC times. This is deliberately separate from the previous fake prototype's CSV. Do not mix sample data with real results. The CLI fixture under `.github/fixtures/` is **only** for CI and never runs in the production image.
 
 ## Dependency and build checks
 

@@ -19,6 +19,12 @@ services:
       - Config__LastSuccessfulConnectionFile
       - Config__CurrentStatusFile
       - Config__MonitorHeartbeatTimeoutSeconds
+      - Config__SpeedTestsFile
+      - Config__SpeedTestsEnabled
+      - Config__SpeedTestsAllowedOrigin
+      - Config__SpeedTestServerId
+      - Config__SpeedTestTimeoutSeconds
+      - Config__SpeedTestCooldownSeconds
       # Keep this in sync with the Nginx upstream and dev override.
       - Config__Port=5000
       - ASPNETCORE_ENVIRONMENT=Production
